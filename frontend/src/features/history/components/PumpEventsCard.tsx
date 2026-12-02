@@ -65,7 +65,11 @@ export function PumpEventsCard({
         )}
       </div>
 
-      <div className={`mt-3.5 flex-1 space-y-2 ${compact ? "" : "max-h-[520px] overflow-y-auto pr-1"}`}>
+      <div
+        className={`mt-3 flex-1 ${
+          compact ? "space-y-1.5" : "max-h-[520px] space-y-2 overflow-y-auto pr-1"
+        }`}
+      >
         {loading && visibleEvents.length === 0 ? (
           <div className="flex items-center gap-3 rounded-[14px] bg-[#F5F4F1] px-4 py-3 text-[13px] text-[#9A9A9E]">
             Đang tải nhật ký...
@@ -85,18 +89,32 @@ export function PumpEventsCard({
             return (
               <div
                 key={event.id}
-                className="flex items-center justify-between gap-3 rounded-[14px] bg-[#F5F4F1] px-3.5 py-2.5 transition-colors duration-150 hover:bg-[#ECEAE3]"
+                className={`flex items-center justify-between gap-3 rounded-[12px] bg-[#F5F4F1] transition-colors duration-150 hover:bg-[#ECEAE3] ${
+                  compact ? "px-3 py-1.5" : "px-3.5 py-2.5"
+                }`}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <IconBadge>
-                    {isSafety ? (
-                      <AlertTriangle className="h-4 w-4 text-[#E53935]" strokeWidth={1.8} />
-                    ) : isPumpOn ? (
-                      <Droplets className="h-4 w-4 text-[#53A548]" strokeWidth={1.8} />
-                    ) : (
-                      <Power className="h-4 w-4 text-[#636366]" strokeWidth={1.8} />
-                    )}
-                  </IconBadge>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {compact ? (
+                    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-[#18181B]">
+                      {isSafety ? (
+                        <AlertTriangle className="h-3.5 w-3.5 text-[#E53935]" strokeWidth={1.8} />
+                      ) : isPumpOn ? (
+                        <Droplets className="h-3.5 w-3.5 text-[#53A548]" strokeWidth={1.8} />
+                      ) : (
+                        <Power className="h-3.5 w-3.5 text-[#636366]" strokeWidth={1.8} />
+                      )}
+                    </span>
+                  ) : (
+                    <IconBadge>
+                      {isSafety ? (
+                        <AlertTriangle className="h-4 w-4 text-[#E53935]" strokeWidth={1.8} />
+                      ) : isPumpOn ? (
+                        <Droplets className="h-4 w-4 text-[#53A548]" strokeWidth={1.8} />
+                      ) : (
+                        <Power className="h-4 w-4 text-[#636366]" strokeWidth={1.8} />
+                      )}
+                    </IconBadge>
+                  )}
 
                   <div className="min-w-0">
                     <p

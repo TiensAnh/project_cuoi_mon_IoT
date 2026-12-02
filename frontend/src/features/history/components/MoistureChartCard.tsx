@@ -21,6 +21,7 @@ interface MoistureChartCardProps {
 
 interface ChartDatum {
   timeLabel: string;
+  fullTimeLabel: string;
   moisturePct: number;
   moistureRaw: number;
 }
@@ -44,8 +45,8 @@ const RANGE_OPTIONS: Array<{ value: TelemetryRange; label: string }> = [
 const CHART_TRANSITION_MS = 330;
 const MIN_VISIBLE_POINTS = 8;
 
-// Định dạng nhãn thời gian ngắn cho trục X của biểu đồ
-function formatChartTime(isoString: string): string {
+// Định dạng nhãn thời gian gọn trên trục X (chỉ hiện HH:mm)
+function formatAxisTime(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) {
     return "";
@@ -53,14 +54,33 @@ function formatChartTime(isoString: string): string {
   return date.toLocaleTimeString("vi-VN", {
     hour: "2-digit",
     minute: "2-digit",
+  });
+}
+
+// Định dạng thời gian thật đầy đủ (HH:mm:ss · dd/MM/yyyy) cho Tooltip
+function formatFullDateTime(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  const timePart = date.toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
     second: "2-digit",
   });
+  const datePart = date.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+  return `${timePart} · ${datePart}`;
 }
 
 // Chuyển danh sách điểm telemetry sang mảng dữ liệu cho Recharts
 function toChartData(points: TelemetryPoint[]): ChartDatum[] {
   return points.map((item) => ({
-    timeLabel: formatChartTime(item.recordedAt),
+    timeLabel: formatAxisTime(item.recordedAt),
+    fullTimeLabel: formatFullDateTime(item.recordedAt),
     moisturePct: item.moisturePct,
     moistureRaw: item.moistureRaw,
   }));
@@ -115,6 +135,10 @@ function renderChartBody(data: ChartDatum[], isLoading: boolean, gradientId: str
             border: "none",
             boxShadow: "0 4px 20px rgba(0, 0, 0, 0.08)",
             fontSize: "12px",
+          }}
+          labelFormatter={(_label, payload) => {
+            const firstItem = payload?.[0]?.payload as ChartDatum | undefined;
+            return firstItem?.fullTimeLabel ?? "";
           }}
           formatter={(value: number) => [`${value}%`, "Độ ẩm"]}
         />

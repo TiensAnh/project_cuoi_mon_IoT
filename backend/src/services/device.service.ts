@@ -363,13 +363,14 @@ export class DeviceService {
     };
   }
 
-  // Lấy lịch sử độ ẩm theo khung thời gian 1h / 6h / 24h (sắp xếp tăng dần để vẽ biểu đồ)
+  // Lấy lịch sử độ ẩm đủ trọn khung 1h / 6h / 24h và tự gom mẫu đều (downsample) nếu quá 360 điểm
   getTelemetryHistory(deviceId: string, range: TelemetryRange): TelemetryPoint[] {
     const hoursMap: Record<TelemetryRange, number> = {
       "1h": 1,
       "6h": 6,
       "24h": 24,
     };
+    const maxPoints = 360;
     const sinceIso = new Date(Date.now() - hoursMap[range] * 60 * 60 * 1000).toISOString();
 
     const stmt = this.db.prepare(`
@@ -377,29 +378,81 @@ export class DeviceService {
       FROM telemetry_logs
       WHERE device_id = ? AND recorded_at >= ?
       ORDER BY recorded_at ASC
-      LIMIT 500
     `);
     const rows = stmt.all(deviceId, sinceIso) as unknown as TelemetryRow[];
 
-    return rows.map((row) => ({
-      id: row.id,
-      moistureRaw: row.moisture_raw,
-      moisturePct: row.moisture_pct,
-      pumpOn: row.pump_on === 1,
-      recordedAt: row.recorded_at,
-    }));
+    if (rows.length <= maxPoints) {
+      return rows.map((row) => ({
+        id: row.id,
+        moistureRaw: row.moisture_raw,
+        moisturePct: row.moisture_pct,
+        pumpOn: row.pump_on === 1,
+        recordedAt: row.recorded_at,
+      }));
+    }
+
+    // Gom mẫu đều theo từng nhóm (bucket) giữ trọn toàn bộ khung thời gian 6h / 24h
+    const bucketSize = rows.length / maxPoints;
+    const sampled: TelemetryPoint[] = [];
+
+    for (let i = 0; i < maxPoints; i += 1) {
+      const startIdx = Math.floor(i * bucketSize);
+      const endIdx = Math.min(rows.length, Math.max(startIdx + 1, Math.floor((i + 1) * bucketSize)));
+
+      let sumRaw = 0;
+      let sumPct = 0;
+      let anyPumpOn = false;
+
+      for (let j = startIdx; j < endIdx; j += 1) {
+        sumRaw += rows[j].moisture_raw;
+        sumPct += rows[j].moisture_pct;
+        if (rows[j].pump_on === 1) {
+          anyPumpOn = true;
+        }
+      }
+
+      const count = endIdx - startIdx;
+      const representative = rows[endIdx - 1];
+      sampled.push({
+        id: representative.id,
+        moistureRaw: Math.round(sumRaw / count),
+        moisturePct: Math.round(sumPct / count),
+        pumpOn: anyPumpOn,
+        recordedAt: representative.recorded_at,
+      });
+    }
+
+    return sampled;
   }
 
-  // Lấy danh sách nhật ký bật/tắt bơm và cảnh báo mới nhất trước
-  getPumpEvents(deviceId: string, limit = 50): PumpEventRecord[] {
-    const stmt = this.db.prepare(`
-      SELECT id, device_id, event_type, trigger_source, moisture_raw, duration_sec, message, created_at
-      FROM pump_events
-      WHERE device_id = ?
-      ORDER BY created_at DESC
-      LIMIT ?
-    `);
-    const rows = stmt.all(deviceId, limit) as unknown as PumpEventRow[];
+  // Lấy danh sách nhật ký bật/tắt bơm mới nhất trước (hỗ trợ lọc theo khoảng thời gian from..to)
+  getPumpEvents(
+    deviceId: string,
+    limit = 50,
+    fromIso?: string,
+    toIso?: string,
+  ): PumpEventRecord[] {
+    let rows: PumpEventRow[];
+
+    if (fromIso && toIso) {
+      const stmt = this.db.prepare(`
+        SELECT id, device_id, event_type, trigger_source, moisture_raw, duration_sec, message, created_at
+        FROM pump_events
+        WHERE device_id = ? AND created_at >= ? AND created_at <= ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      `);
+      rows = stmt.all(deviceId, fromIso, toIso, limit) as unknown as PumpEventRow[];
+    } else {
+      const stmt = this.db.prepare(`
+        SELECT id, device_id, event_type, trigger_source, moisture_raw, duration_sec, message, created_at
+        FROM pump_events
+        WHERE device_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+      `);
+      rows = stmt.all(deviceId, limit) as unknown as PumpEventRow[];
+    }
 
     return rows.map((row) => ({
       id: row.id,

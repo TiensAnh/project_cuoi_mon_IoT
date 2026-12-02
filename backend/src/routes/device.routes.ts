@@ -183,7 +183,7 @@ export function createDeviceRouter(
     });
   });
 
-  // Lấy danh sách nhật ký bật/tắt bơm và sự kiện tự ngắt an toàn
+  // Lấy danh sách nhật ký bật/tắt bơm và sự kiện tự ngắt an toàn (tùy chọn lọc theo from..to ISO)
   router.get("/devices/:id/events", (req: Request, res: Response) => {
     const parsedId = deviceIdParamSchema.safeParse(req.params.id);
     if (!parsedId.success) {
@@ -197,13 +197,33 @@ export function createDeviceRouter(
       return;
     }
 
+    const rawFrom = typeof req.query.from === "string" ? req.query.from : undefined;
+    const rawTo = typeof req.query.to === "string" ? req.query.to : undefined;
+    let fromIso: string | undefined;
+    let toIso: string | undefined;
+
+    if (rawFrom || rawTo) {
+      if (!rawFrom || !rawTo) {
+        res.status(400).json({ error: "Cần truyền đủ cả tham số from và to." });
+        return;
+      }
+      const fromDate = new Date(rawFrom);
+      const toDate = new Date(rawTo);
+      if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime()) || fromDate > toDate) {
+        res.status(400).json({ error: "Khoảng thời gian from/to không hợp lệ." });
+        return;
+      }
+      fromIso = fromDate.toISOString();
+      toIso = toDate.toISOString();
+    }
+
     const device = deviceService.getDeviceById(parsedId.data);
     if (!device) {
       res.status(404).json({ error: "Không tìm thấy thiết bị." });
       return;
     }
 
-    const events = deviceService.getPumpEvents(parsedId.data, parsedLimit.data);
+    const events = deviceService.getPumpEvents(parsedId.data, parsedLimit.data, fromIso, toIso);
     res.status(200).json({ data: events });
   });
 

@@ -54,7 +54,7 @@ export function WeekCalendarCard({ todayEventCount = 0 }: WeekCalendarCardProps)
   };
 
   return (
-    <section className="smart-card flex h-full flex-col justify-between gap-3 p-5">
+    <section className="smart-card flex h-full flex-col justify-between gap-2.5 p-4">
       {/* Tiêu đề tháng và nút chuyển tuần trước/sau */}
       <div className="flex items-center justify-between">
         <button
