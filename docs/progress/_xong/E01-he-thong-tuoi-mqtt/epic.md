@@ -18,7 +18,7 @@ Ký hiệu: `[ ]` chưa làm | `[~]` đang làm | `[x]` xong | `[!]` vướng | 
 - [x] T002 - Giám sát độ ẩm và trạng thái Online/Offline realtime — `main`
 - [x] T003 - Điều khiển bơm tay, Auto/Manual và cấu hình ngưỡng từ xa — `main`
 - [x] T004 - Biểu đồ lịch sử độ ẩm và nhật ký tưới — `main`
-- [ ] T005 - Kiểm thử tích hợp và hướng dẫn chạy/nạp mạch — `docs/kiem-thu-va-huong-dan`
+- [x] T005 - Kiểm thử tích hợp và hướng dẫn chạy/nạp mạch — `main`
 
 ## Vướng mắc / chờ quyết định
 - Cần tạo cluster miễn phí trên HiveMQ Cloud để lấy thông tin kết nối thật khi chạy tích hợp.

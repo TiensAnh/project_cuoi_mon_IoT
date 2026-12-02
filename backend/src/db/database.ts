@@ -20,7 +20,15 @@ export function initDatabase(sqlitePath: string, defaultDeviceId: string): Datab
 
   // Tìm file migration 001_init.sql ở cả môi trường dev (src) và build (dist)
   const localMigrationPath = path.join(currentDirPath, "migrations", "001_init.sql");
-  const fallbackMigrationPath = path.resolve(process.cwd(), "src", "db", "migrations", "001_init.sql");
+  const fallbackMigrationPath = path.resolve(
+    currentDirPath,
+    "..",
+    "..",
+    "src",
+    "db",
+    "migrations",
+    "001_init.sql",
+  );
   const migrationPath = fs.existsSync(localMigrationPath)
     ? localMigrationPath
     : fallbackMigrationPath;

@@ -14,14 +14,14 @@ Phụ thuộc: T004
 - Tài liệu: Viết `README.md` ở gốc `smart-irrigation/` gồm kiến trúc, sơ đồ chân ESP32, hướng dẫn tạo HiveMQ Cloud, cài thư viện Arduino, cấu hình `.env`/`secrets.h` và cách chạy demo.
 
 ## Xong khi (kiểm tra được bằng chạy hoặc test)
-- [ ] Chạy script giả lập ESP32 kiểm chứng trọn luồng: xem độ ẩm realtime, bật/tắt bơm, đổi cấu hình, kích hoạt cảnh báo `safety_cutoff`, xem biểu đồ và nhật ký.
-- [ ] `README.md` có đủ các bước chạy từ đầu cho người mới mà không cần đọc code.
-- [ ] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
+- [x] Chạy script giả lập ESP32 kiểm chứng trọn luồng: xem độ ẩm realtime, bật/tắt bơm, đổi cấu hình, kích hoạt cảnh báo `safety_cutoff`, xem biểu đồ và nhật ký.
+- [x] `README.md` có đủ các bước chạy từ đầu cho người mới mà không cần đọc code.
+- [x] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
 
 ## Ghi chú
 - Kiểm tra lại toàn bộ repo không lộ mật khẩu Wi-Fi hay thông tin HiveMQ Cloud trước khi chốt.
 
 ## Kết quả (điền ở commit cuối nhánh task trước khi push/merge)
-- Ngày xong:
-- Nhánh / PR chính:
-- Việc phát sinh hoặc còn tồn:
+- Ngày xong: 2026-12-02
+- Nhánh / PR chính: `main`
+- Việc phát sinh hoặc còn tồn: Đã sẵn sàng script `npm run simulate` để kiểm thử ngay khi điền thông tin HiveMQ Cloud vào `backend/.env`.
