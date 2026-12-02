@@ -63,6 +63,7 @@ export function App() {
     health,
     safetyAlert,
     clearSafetyAlert,
+    liveSamples,
     loading,
     errorMessage,
     clearErrorMessage,
@@ -105,6 +106,20 @@ export function App() {
     (item) => new Date(item.createdAt).toDateString() === todayStr,
   ).length;
 
+  // Kết hợp dữ liệu lịch sử gần nhất (khi vừa mở trang) với mẫu realtime đang chảy về
+  const heroLiveSamples =
+    liveSamples.length >= 2
+      ? liveSamples
+      : telemetry.slice(-24).map((item) => ({
+          timeLabel: new Date(item.recordedAt).toLocaleTimeString("vi-VN", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          }),
+          pct: item.moisturePct,
+          raw: item.moistureRaw,
+        }));
+
   // Render nội dung cho từng tab (dùng chung cho cả lớp đang vào và lớp đang thoát)
   const renderSection = (section: NavSection) => {
     if (section === "overview") {
@@ -112,7 +127,7 @@ export function App() {
         <div className="flex flex-1 flex-col gap-4">
           <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
             <div className="xl:col-span-6">
-              <GardenHeroCard device={device} />
+              <GardenHeroCard device={device} liveSamples={heroLiveSamples} />
             </div>
             <div className="xl:col-span-6">
               <StatusCardsGrid
