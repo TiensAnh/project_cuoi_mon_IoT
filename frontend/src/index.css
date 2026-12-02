@@ -1,1 +1,53 @@
 @import "tailwindcss";
+
+/* Thiết lập font Inter hỗ trợ đầy đủ dấu tiếng Việt và bảng màu kem ấm */
+@layer base {
+  :root {
+    --bg-canvas: #F7F4EC;
+    --bg-card: #FFFFFF;
+    --bg-subtle: #F5F4F1;
+    --bg-track: #F2F1EE;
+    --accent-orange: #FFAE52;
+    --text-primary: #18181B;
+    --text-secondary: #636366;
+    --text-muted: #9A9A9E;
+    --status-online: #53A548;
+    --status-offline: #8E8E93;
+    --status-live: #E53935;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Lớp tiện ích cho card trắng nổi mềm, pill top-bar, badge kính mờ và nút toggle */
+.smart-card {
+  background-color: #FFFFFF;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.topbar-pill {
+  background-color: #FFFFFF;
+  border-radius: 9999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.glass-badge {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 9999px;
+}
+
+.toggle-thumb-on {
+  background-color: #FFAE52;
+  box-shadow: 0 4px 12px rgba(255, 174, 82, 0.55);
+}
