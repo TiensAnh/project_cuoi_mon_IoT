@@ -15,6 +15,12 @@ const pumpCommandSchema = z.object({
   action: z.enum(["ON", "OFF"]),
 });
 
+// Schema validate tham số query khung thời gian lịch sử độ ẩm
+const telemetryRangeSchema = z.enum(["1h", "6h", "24h"]).default("1h");
+
+// Schema validate số lượng dòng nhật ký bơm
+const eventsLimitSchema = z.coerce.number().int().min(1).max(200).default(50);
+
 // Schema validate cấu hình ngưỡng và thời gian an toàn
 const deviceConfigSchema = z
   .object({
@@ -148,6 +154,57 @@ export function createDeviceRouter(
       data: updatedDevice,
       mqttSent,
     });
+  });
+
+  // Lấy dữ liệu lịch sử độ ẩm theo khung thời gian 1h | 6h | 24h
+  router.get("/devices/:id/telemetry", (req: Request, res: Response) => {
+    const parsedId = deviceIdParamSchema.safeParse(req.params.id);
+    if (!parsedId.success) {
+      res.status(400).json({ error: parsedId.error.issues[0]?.message ?? "Mã thiết bị không hợp lệ." });
+      return;
+    }
+
+    const parsedRange = telemetryRangeSchema.safeParse(req.query.range);
+    if (!parsedRange.success) {
+      res.status(400).json({ error: "Tham số range chỉ chấp nhận: 1h, 6h hoặc 24h." });
+      return;
+    }
+
+    const device = deviceService.getDeviceById(parsedId.data);
+    if (!device) {
+      res.status(404).json({ error: "Không tìm thấy thiết bị." });
+      return;
+    }
+
+    const points = deviceService.getTelemetryHistory(parsedId.data, parsedRange.data);
+    res.status(200).json({
+      data: points,
+      range: parsedRange.data,
+    });
+  });
+
+  // Lấy danh sách nhật ký bật/tắt bơm và sự kiện tự ngắt an toàn
+  router.get("/devices/:id/events", (req: Request, res: Response) => {
+    const parsedId = deviceIdParamSchema.safeParse(req.params.id);
+    if (!parsedId.success) {
+      res.status(400).json({ error: parsedId.error.issues[0]?.message ?? "Mã thiết bị không hợp lệ." });
+      return;
+    }
+
+    const parsedLimit = eventsLimitSchema.safeParse(req.query.limit);
+    if (!parsedLimit.success) {
+      res.status(400).json({ error: "Tham số limit phải là số nguyên từ 1 đến 200." });
+      return;
+    }
+
+    const device = deviceService.getDeviceById(parsedId.data);
+    if (!device) {
+      res.status(404).json({ error: "Không tìm thấy thiết bị." });
+      return;
+    }
+
+    const events = deviceService.getPumpEvents(parsedId.data, parsedLimit.data);
+    res.status(200).json({ data: events });
   });
 
   return router;

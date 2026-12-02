@@ -55,3 +55,61 @@
   background-color: #FFAE52;
   box-shadow: 0 4px 12px rgba(255, 174, 82, 0.55);
 }
+
+/* Viên cam trượt êm trên Sidebar (khớp 40px nút + 8px gap ngang / 12px gap dọc ở lg) */
+.sidebar-active-indicator {
+  transform: translate3d(calc(var(--active-tab-index, 0) * 48px), 0, 0);
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (min-width: 1024px) {
+  .sidebar-active-indicator {
+    transform: translate3d(0, calc(var(--active-tab-index, 0) * 52px), 0);
+  }
+}
+
+/* Viên pill đen trượt ngang êm cho bộ chọn khung giờ 1h / 6h / 24h */
+.range-pill-indicator {
+  width: calc((100% - 8px) / 3);
+  transform: translate3d(calc(var(--range-index, 0) * 100%), 0, 0);
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Hiệu ứng nội dung phóng nở mượt từ vị trí nút menu trên Sidebar */
+@keyframes tab-expand-from-menu {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tab-expand-from-menu {
+  transform-origin: 0% var(--tab-origin-y, 48%);
+  animation: tab-expand-from-menu 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Clip cả hai chiều chống nháy scroll nhưng giữ nguyên bóng đổ card */
+.tab-stage {
+  overflow: clip;
+  margin: -14px;
+  padding: 14px;
+}
+
+/* Tắt toàn bộ hiệu ứng chuyển động khi người dùng bật giảm chuyển động */
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-active-indicator,
+  .range-pill-indicator {
+    transition: none;
+  }
+
+  .tab-expand-from-menu {
+    animation: none;
+  }
+}

@@ -64,6 +64,39 @@ export interface PumpEventRecord {
   createdAt: string;
 }
 
+// Khung thời gian hỗ trợ truy vấn lịch sử độ ẩm
+export type TelemetryRange = "1h" | "6h" | "24h";
+
+// Điểm dữ liệu lịch sử độ ẩm trả cho biểu đồ Frontend
+export interface TelemetryPoint {
+  id: number;
+  moistureRaw: number;
+  moisturePct: number;
+  pumpOn: boolean;
+  recordedAt: string;
+}
+
+// Kiểu dòng thô của bảng telemetry_logs
+interface TelemetryRow {
+  id: number;
+  moisture_raw: number;
+  moisture_pct: number;
+  pump_on: number;
+  recorded_at: string;
+}
+
+// Kiểu dòng thô của bảng pump_events
+interface PumpEventRow {
+  id: number;
+  device_id: string;
+  event_type: PumpEventType;
+  trigger_source: PumpTriggerSource;
+  moisture_raw: number | null;
+  duration_sec: number | null;
+  message: string | null;
+  created_at: string;
+}
+
 // Kiểu dòng dữ liệu thô đọc ra từ bảng devices trong SQLite
 interface DeviceRow {
   id: string;
@@ -328,5 +361,55 @@ export class DeviceService {
       },
       device: updatedDevice,
     };
+  }
+
+  // Lấy lịch sử độ ẩm theo khung thời gian 1h / 6h / 24h (sắp xếp tăng dần để vẽ biểu đồ)
+  getTelemetryHistory(deviceId: string, range: TelemetryRange): TelemetryPoint[] {
+    const hoursMap: Record<TelemetryRange, number> = {
+      "1h": 1,
+      "6h": 6,
+      "24h": 24,
+    };
+    const sinceIso = new Date(Date.now() - hoursMap[range] * 60 * 60 * 1000).toISOString();
+
+    const stmt = this.db.prepare(`
+      SELECT id, moisture_raw, moisture_pct, pump_on, recorded_at
+      FROM telemetry_logs
+      WHERE device_id = ? AND recorded_at >= ?
+      ORDER BY recorded_at ASC
+      LIMIT 500
+    `);
+    const rows = stmt.all(deviceId, sinceIso) as unknown as TelemetryRow[];
+
+    return rows.map((row) => ({
+      id: row.id,
+      moistureRaw: row.moisture_raw,
+      moisturePct: row.moisture_pct,
+      pumpOn: row.pump_on === 1,
+      recordedAt: row.recorded_at,
+    }));
+  }
+
+  // Lấy danh sách nhật ký bật/tắt bơm và cảnh báo mới nhất trước
+  getPumpEvents(deviceId: string, limit = 50): PumpEventRecord[] {
+    const stmt = this.db.prepare(`
+      SELECT id, device_id, event_type, trigger_source, moisture_raw, duration_sec, message, created_at
+      FROM pump_events
+      WHERE device_id = ?
+      ORDER BY created_at DESC
+      LIMIT ?
+    `);
+    const rows = stmt.all(deviceId, limit) as unknown as PumpEventRow[];
+
+    return rows.map((row) => ({
+      id: row.id,
+      deviceId: row.device_id,
+      eventType: row.event_type,
+      triggerSource: row.trigger_source,
+      moistureRaw: row.moisture_raw,
+      durationSec: row.duration_sec,
+      message: row.message,
+      createdAt: row.created_at,
+    }));
   }
 }

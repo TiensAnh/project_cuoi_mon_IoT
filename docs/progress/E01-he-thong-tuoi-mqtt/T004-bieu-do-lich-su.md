@@ -15,15 +15,15 @@ Phụ thuộc: T003
 - Giao diện: Biểu đồ đường độ ẩm bằng `Recharts` kèm bộ chọn khung thời gian `1h` / `6h` / `24h` và bảng nhật ký sự kiện bơm tự cập nhật khi có sự kiện mới.
 
 ## Xong khi (kiểm tra được bằng chạy hoặc test)
-- [ ] API `GET /api/devices/esp32-01/telemetry?range=1h` trả dữ liệu đúng khung giờ; `range` không hợp lệ trả lỗi 400.
-- [ ] API `GET /api/devices/esp32-01/events` trả danh sách sự kiện mới nhất trước.
-- [ ] Frontend vẽ được biểu đồ độ ẩm theo 3 khung giờ và hiển thị bảng nhật ký rõ nguồn kích hoạt (`auto`/`manual`/`safety_timeout`).
-- [ ] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
+- [x] API `GET /api/devices/esp32-01/telemetry?range=1h` trả dữ liệu đúng khung giờ; `range` không hợp lệ trả lỗi 400.
+- [x] API `GET /api/devices/esp32-01/events` trả danh sách sự kiện mới nhất trước.
+- [x] Frontend vẽ được biểu đồ độ ẩm theo 3 khung giờ và hiển thị bảng nhật ký rõ nguồn kích hoạt (`auto`/`manual`/`safety_timeout`).
+- [x] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
 
 ## Ghi chú
 - Hiển thị trạng thái trống (empty state) rõ ràng khi chưa có dữ liệu lịch sử.
 
 ## Kết quả (điền ở commit cuối nhánh task trước khi push/merge)
-- Ngày xong:
-- Nhánh / PR chính:
-- Việc phát sinh hoặc còn tồn:
+- Ngày xong: 2026-12-02
+- Nhánh / PR chính: `main`
+- Việc phát sinh hoặc còn tồn: Đã hoàn thiện thêm bố cục 2 cột cho Tab 2, nâng cấp thẻ Lịch tuần tương tác và hiệu ứng phóng nở khi chuyển tab.

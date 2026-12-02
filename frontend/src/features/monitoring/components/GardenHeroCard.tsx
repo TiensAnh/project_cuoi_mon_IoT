@@ -14,7 +14,7 @@ export function GardenHeroCard({ device }: GardenHeroCardProps) {
   const pumpOn = device?.pumpOn ?? false;
 
   return (
-    <section className="relative flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-[20px] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] sm:min-h-[360px] sm:p-5">
+    <section className="relative flex h-full min-h-[280px] flex-col justify-between overflow-hidden rounded-[20px] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] sm:min-h-[300px] sm:p-5">
       {/* Nền sân vườn xanh dịu có chiều sâu ánh sáng ấm */}
       <div
         aria-hidden="true"

@@ -62,3 +62,13 @@ export interface TelemetryPayload {
   mode?: DeviceMode;
   uptimeSec?: number;
 }
+
+export type TelemetryRange = "1h" | "6h" | "24h";
+
+export interface TelemetryPoint {
+  id: number;
+  moistureRaw: number;
+  moisturePct: number;
+  pumpOn: boolean;
+  recordedAt: string;
+}
