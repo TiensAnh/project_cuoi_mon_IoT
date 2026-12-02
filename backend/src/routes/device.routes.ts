@@ -1,6 +1,8 @@
-// Khai báo các endpoint REST API đọc trạng thái thiết bị (/api/devices)
+// Khai báo REST API đọc trạng thái, điều khiển bơm và cập nhật cấu hình thiết bị
 import { Router, type Request, type Response } from "express";
+import type { Server as SocketIOServer } from "socket.io";
 import { z } from "zod";
+import type { MqttBridge } from "../mqtt/mqttClient.js";
 import type { DeviceService } from "../services/device.service.js";
 
 // Schema kiểm tra mã thiết bị trong tham số đường dẫn
@@ -8,8 +10,37 @@ const deviceIdParamSchema = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,64}$/, "Mã thiết bị không hợp lệ.");
 
-// Tạo router cho tài nguyên thiết bị
-export function createDeviceRouter(deviceService: DeviceService): Router {
+// Schema validate lệnh bật/tắt bơm thủ công
+const pumpCommandSchema = z.object({
+  action: z.enum(["ON", "OFF"]),
+});
+
+// Schema validate cấu hình ngưỡng và thời gian an toàn
+const deviceConfigSchema = z
+  .object({
+    mode: z.enum(["AUTO", "MANUAL"]).optional(),
+    dryThreshold: z.number().int().min(100).max(4095).optional(),
+    wetThreshold: z.number().int().min(0).max(4000).optional(),
+    maxRunSec: z.number().int().min(3).max(300).optional(),
+    cooldownSec: z.number().int().min(5).max(3600).optional(),
+  })
+  .refine(
+    (data) =>
+      data.mode !== undefined ||
+      data.dryThreshold !== undefined ||
+      data.wetThreshold !== undefined ||
+      data.maxRunSec !== undefined ||
+      data.cooldownSec !== undefined,
+    { message: "Cần cung cấp ít nhất một trường cấu hình." },
+  );
+
+// Tạo router cho tài nguyên thiết bị (/api/devices)
+export function createDeviceRouter(
+  deviceService: DeviceService,
+  mqttBridge: MqttBridge,
+  io: SocketIOServer,
+  topicPrefix: string,
+): Router {
   const router = Router();
 
   // Lấy danh sách tất cả thiết bị
@@ -33,6 +64,90 @@ export function createDeviceRouter(deviceService: DeviceService): Router {
     }
 
     res.status(200).json({ data: device });
+  });
+
+  // Gửi lệnh bật/tắt bơm thủ công xuống ESP32 qua MQTT
+  router.post("/devices/:id/pump", (req: Request, res: Response) => {
+    const parsedId = deviceIdParamSchema.safeParse(req.params.id);
+    if (!parsedId.success) {
+      res.status(400).json({ error: parsedId.error.issues[0]?.message ?? "Mã thiết bị không hợp lệ." });
+      return;
+    }
+
+    const parsedBody = pumpCommandSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({ error: "Lệnh bơm phải có action là 'ON' hoặc 'OFF'." });
+      return;
+    }
+
+    const device = deviceService.getDeviceById(parsedId.data);
+    if (!device) {
+      res.status(404).json({ error: "Không tìm thấy thiết bị." });
+      return;
+    }
+
+    const topic = `${topicPrefix}/${parsedId.data}/cmd/pump`;
+    const payload = JSON.stringify({ action: parsedBody.data.action });
+    const mqttSent = mqttBridge.publish(topic, payload, false);
+
+    res.status(200).json({
+      data: {
+        deviceId: parsedId.data,
+        action: parsedBody.data.action,
+        mqttSent,
+        device,
+      },
+    });
+  });
+
+  // Cập nhật chế độ Auto/Manual, ngưỡng khô/ướt và tham số an toàn, sau đó publish retained lên MQTT
+  router.put("/devices/:id/config", (req: Request, res: Response) => {
+    const parsedId = deviceIdParamSchema.safeParse(req.params.id);
+    if (!parsedId.success) {
+      res.status(400).json({ error: parsedId.error.issues[0]?.message ?? "Mã thiết bị không hợp lệ." });
+      return;
+    }
+
+    const parsedBody = deviceConfigSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({ error: parsedBody.error.issues[0]?.message ?? "Cấu hình không hợp lệ." });
+      return;
+    }
+
+    let updatedDevice;
+    try {
+      updatedDevice = deviceService.updateDeviceConfig(parsedId.data, parsedBody.data);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Cấu hình ngưỡng không hợp lệ.";
+      res.status(400).json({ error: message });
+      return;
+    }
+
+    if (!updatedDevice) {
+      res.status(404).json({ error: "Không tìm thấy thiết bị." });
+      return;
+    }
+
+    // Publish cấu hình retained để ESP32 nhận ngay cả khi vừa khởi động lại
+    const topic = `${topicPrefix}/${parsedId.data}/cmd/config`;
+    const payload = JSON.stringify({
+      mode: updatedDevice.mode,
+      dryThreshold: updatedDevice.dryThreshold,
+      wetThreshold: updatedDevice.wetThreshold,
+      maxRunSec: updatedDevice.maxRunSec,
+      cooldownSec: updatedDevice.cooldownSec,
+    });
+    const mqttSent = mqttBridge.publish(topic, payload, true);
+
+    io.emit("device:config", {
+      deviceId: parsedId.data,
+      device: updatedDevice,
+    });
+
+    res.status(200).json({
+      data: updatedDevice,
+      mqttSent,
+    });
   });
 
   return router;

@@ -1,8 +1,12 @@
-// Lớp nghiệp vụ và truy cập dữ liệu cho bảng devices và telemetry_logs
+// Lớp nghiệp vụ và truy cập dữ liệu cho bảng devices, telemetry_logs và pump_events
 import type { DatabaseSync } from "node:sqlite";
 
 // Chế độ vận hành của thiết bị tưới
 export type DeviceMode = "AUTO" | "MANUAL";
+
+// Loại sự kiện bơm và nguồn kích hoạt chuẩn theo docs/db.md
+export type PumpEventType = "pump_on" | "pump_off" | "safety_cutoff";
+export type PumpTriggerSource = "auto" | "manual" | "safety_timeout";
 
 // Dữ liệu thiết bị chuẩn hóa trả cho API và Socket.IO
 export interface DeviceState {
@@ -28,6 +32,36 @@ export interface TelemetryInput {
   pumpOn: boolean;
   mode?: DeviceMode;
   uptimeSec?: number;
+}
+
+// Dữ liệu cập nhật cấu hình ngưỡng và chế độ vận hành
+export interface DeviceConfigInput {
+  mode?: DeviceMode;
+  dryThreshold?: number;
+  wetThreshold?: number;
+  maxRunSec?: number;
+  cooldownSec?: number;
+}
+
+// Dữ liệu sự kiện bơm nhận từ ESP32 qua MQTT
+export interface PumpEventInput {
+  eventType: PumpEventType;
+  triggerSource: PumpTriggerSource;
+  moistureRaw?: number | null;
+  durationSec?: number | null;
+  message?: string | null;
+}
+
+// Bản ghi sự kiện bơm chuẩn hóa trả cho API và Socket.IO
+export interface PumpEventRecord {
+  id: number;
+  deviceId: string;
+  eventType: PumpEventType;
+  triggerSource: PumpTriggerSource;
+  moistureRaw: number | null;
+  durationSec: number | null;
+  message: string | null;
+  createdAt: string;
 }
 
 // Kiểu dòng dữ liệu thô đọc ra từ bảng devices trong SQLite
@@ -66,7 +100,7 @@ function mapDeviceRow(row: DeviceRow): DeviceState {
   };
 }
 
-// Dịch vụ quản lý trạng thái thiết bị và lưu lịch sử telemetry
+// Dịch vụ quản lý trạng thái thiết bị, cấu hình ngưỡng, telemetry và nhật ký bơm
 export class DeviceService {
   private readonly lastLogTimestampMs = new Map<string, number>();
   private readonly lastLoggedPumpState = new Map<string, boolean>();
@@ -115,7 +149,6 @@ export class DeviceService {
 
     this.ensureDeviceExists(deviceId, nowIso);
 
-    // Cập nhật trạng thái mới nhất trong bảng devices
     if (input.mode) {
       const updateWithModeStmt = this.db.prepare(`
         UPDATE devices
@@ -211,5 +244,89 @@ export class DeviceService {
     }
 
     return updatedDevice;
+  }
+
+  // Cập nhật cấu hình chế độ Auto/Manual, ngưỡng khô/ướt và tham số an toàn vào DB
+  updateDeviceConfig(deviceId: string, input: DeviceConfigInput): DeviceState | null {
+    const existing = this.getDeviceById(deviceId);
+    if (!existing) {
+      return null;
+    }
+
+    const nextMode = input.mode ?? existing.mode;
+    const nextDry = input.dryThreshold ?? existing.dryThreshold;
+    const nextWet = input.wetThreshold ?? existing.wetThreshold;
+    const nextMaxRun = input.maxRunSec ?? existing.maxRunSec;
+    const nextCooldown = input.cooldownSec ?? existing.cooldownSec;
+
+    if (nextWet >= nextDry) {
+      throw new Error("Ngưỡng ướt phải nhỏ hơn ngưỡng khô.");
+    }
+
+    const nowIso = new Date().toISOString();
+    const stmt = this.db.prepare(`
+      UPDATE devices
+      SET mode = ?,
+          dry_threshold = ?,
+          wet_threshold = ?,
+          max_run_sec = ?,
+          cooldown_sec = ?,
+          updated_at = ?
+      WHERE id = ?
+    `);
+    stmt.run(nextMode, nextDry, nextWet, nextMaxRun, nextCooldown, nowIso, deviceId);
+
+    return this.getDeviceById(deviceId);
+  }
+
+  // Lưu sự kiện bật/tắt bơm hoặc tự ngắt an toàn vào pump_events và đồng bộ trạng thái bơm
+  recordPumpEvent(
+    deviceId: string,
+    input: PumpEventInput,
+  ): { event: PumpEventRecord; device: DeviceState } {
+    const nowIso = new Date().toISOString();
+    this.ensureDeviceExists(deviceId, nowIso);
+
+    const insertEventStmt = this.db.prepare(`
+      INSERT INTO pump_events (
+        device_id, event_type, trigger_source, moisture_raw, duration_sec, message, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const result = insertEventStmt.run(
+      deviceId,
+      input.eventType,
+      input.triggerSource,
+      input.moistureRaw ?? null,
+      input.durationSec ?? null,
+      input.message ?? null,
+      nowIso,
+    );
+
+    const nextPumpInt = input.eventType === "pump_on" ? 1 : 0;
+    const updatePumpStmt = this.db.prepare(`
+      UPDATE devices
+      SET pump_on = ?, is_online = 1, last_seen_at = ?, updated_at = ?
+      WHERE id = ?
+    `);
+    updatePumpStmt.run(nextPumpInt, nowIso, nowIso, deviceId);
+
+    const updatedDevice = this.getDeviceById(deviceId);
+    if (!updatedDevice) {
+      throw new Error(`Không tìm thấy thiết bị ${deviceId} sau khi lưu sự kiện bơm.`);
+    }
+
+    return {
+      event: {
+        id: Number(result.lastInsertRowid),
+        deviceId,
+        eventType: input.eventType,
+        triggerSource: input.triggerSource,
+        moistureRaw: input.moistureRaw ?? null,
+        durationSec: input.durationSec ?? null,
+        message: input.message ?? null,
+        createdAt: nowIso,
+      },
+      device: updatedDevice,
+    };
   }
 }

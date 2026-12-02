@@ -16,6 +16,10 @@
     --status-live: #E53935;
   }
 
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background-color: var(--bg-canvas);

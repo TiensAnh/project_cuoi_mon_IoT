@@ -17,7 +17,7 @@ export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
   ];
 
   return (
-    <aside className="flex w-full items-center justify-between rounded-[20px] bg-white px-4 py-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] lg:w-[76px] lg:flex-col lg:px-0 lg:py-6">
+    <aside className="flex w-full shrink-0 items-center justify-between rounded-[20px] bg-white px-4 py-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] lg:w-[76px] lg:flex-col lg:px-0 lg:py-6">
       <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#18181B] text-[#18181B]">
         <Droplets className="h-5 w-5" strokeWidth={2} />
       </div>

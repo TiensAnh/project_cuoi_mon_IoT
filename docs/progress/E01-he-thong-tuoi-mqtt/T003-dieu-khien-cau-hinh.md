@@ -16,15 +16,15 @@ Phụ thuộc: T002
 - Firmware: Nhận `cmd/pump` và `cmd/config`, lưu cấu hình vào `Preferences` (flash), tách rõ logic `AUTO`/`MANUAL`, áp dụng giới hạn `maxRunSec` + thời gian nghỉ `cooldownSec` và publish `event` khi bật/tắt/tự ngắt.
 
 ## Xong khi (kiểm tra được bằng chạy hoặc test)
-- [ ] Gửi lệnh bật/tắt bơm từ Frontend đi qua Backend xuống đúng topic `cmd/pump` và cập nhật trạng thái khi thiết bị phản hồi.
-- [ ] Cập nhật cấu hình hợp lệ lưu vào DB và publish retained lên `cmd/config`; cấu hình sai (`wetThreshold >= dryThreshold`) bị Backend trả lỗi 400.
-- [ ] Khi nhận sự kiện `safety_cutoff` trên topic `event`, Backend lưu `pump_events` và Frontend hiển thị cảnh báo.
-- [ ] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
+- [x] Gửi lệnh bật/tắt bơm từ Frontend đi qua Backend xuống đúng topic `cmd/pump` và cập nhật trạng thái khi thiết bị phản hồi.
+- [x] Cập nhật cấu hình hợp lệ lưu vào DB và publish retained lên `cmd/config`; cấu hình sai (`wetThreshold >= dryThreshold`) bị Backend trả lỗi 400.
+- [x] Khi nhận sự kiện `safety_cutoff` trên topic `event`, Backend lưu `pump_events` và Frontend hiển thị cảnh báo.
+- [x] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
 
 ## Ghi chú
 - Trong chế độ `MANUAL`, ESP32 vẫn bắt buộc giữ giới hạn an toàn `maxRunSec` để chống cháy bơm/tràn nước.
 
 ## Kết quả (điền ở commit cuối nhánh task trước khi push/merge)
-- Ngày xong:
-- Nhánh / PR chính:
-- Việc phát sinh hoặc còn tồn:
+- Ngày xong: 2026-12-02
+- Nhánh / PR chính: `main`
+- Việc phát sinh hoặc còn tồn: Đã sửa thêm lỗi giật ngang khi đổi tab (`scrollbar-gutter: stable`) và cố định chiều cao Sidebar.

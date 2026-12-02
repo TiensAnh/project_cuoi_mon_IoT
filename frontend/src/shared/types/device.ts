@@ -1,5 +1,7 @@
-// Định nghĩa các kiểu dữ liệu dùng chung cho thiết bị, telemetry và sức khỏe hệ thống
+// Định nghĩa các kiểu dữ liệu dùng chung cho thiết bị, cấu hình, sự kiện bơm và sức khỏe hệ thống
 export type DeviceMode = "AUTO" | "MANUAL";
+export type PumpEventType = "pump_on" | "pump_off" | "safety_cutoff";
+export type PumpTriggerSource = "auto" | "manual" | "safety_timeout";
 
 export interface DeviceState {
   id: string;
@@ -15,6 +17,25 @@ export interface DeviceState {
   lastMoisturePct: number | null;
   lastSeenAt: string | null;
   updatedAt: string;
+}
+
+export interface DeviceConfigPayload {
+  mode?: DeviceMode;
+  dryThreshold?: number;
+  wetThreshold?: number;
+  maxRunSec?: number;
+  cooldownSec?: number;
+}
+
+export interface PumpEventRecord {
+  id: number;
+  deviceId: string;
+  eventType: PumpEventType;
+  triggerSource: PumpTriggerSource;
+  moistureRaw: number | null;
+  durationSec: number | null;
+  message: string | null;
+  createdAt: string;
 }
 
 export interface MqttStatusSummary {

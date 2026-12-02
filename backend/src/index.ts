@@ -22,9 +22,17 @@ function bootstrap(): void {
   app.use(cors({ origin: env.corsOrigin }));
   app.use(express.json());
 
+  const httpServer = http.createServer(app);
+  const io = new SocketIOServer(httpServer, {
+    cors: {
+      origin: env.corsOrigin,
+      methods: ["GET", "POST", "PUT"],
+    },
+  });
+
   // Gắn các route API
   app.use("/api", createHealthRouter(db, mqttBridge));
-  app.use("/api", createDeviceRouter(deviceService));
+  app.use("/api", createDeviceRouter(deviceService, mqttBridge, io, env.mqttTopicPrefix));
 
   // Xử lý route không tồn tại
   app.use((_req: Request, res: Response) => {
@@ -35,14 +43,6 @@ function bootstrap(): void {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error("[API] Lỗi không mong muốn:", err);
     res.status(500).json({ error: "Lỗi máy chủ nội bộ." });
-  });
-
-  const httpServer = http.createServer(app);
-  const io = new SocketIOServer(httpServer, {
-    cors: {
-      origin: env.corsOrigin,
-      methods: ["GET", "POST", "PUT"],
-    },
   });
 
   // Đăng ký xử lý MQTT trước khi mở kết nối tới broker

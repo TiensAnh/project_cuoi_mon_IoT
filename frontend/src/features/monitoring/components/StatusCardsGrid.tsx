@@ -1,12 +1,16 @@
-// Cụm thẻ trạng thái bên phải tối giản: ít chữ, mỗi thông tin chỉ hiện 1 lần
+// Cụm thẻ trạng thái bên phải tối giản kèm điều khiển bật/tắt bơm và chuyển Auto/Manual
 import { Clock, Droplets, Gauge, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { IconBadge } from "../../../components/IconBadge";
 import { ToggleSwitch } from "../../../components/ToggleSwitch";
-import type { DeviceState, HealthResponse } from "../../../shared/types/device";
+import type { DeviceMode, DeviceState, HealthResponse } from "../../../shared/types/device";
 
 interface StatusCardsGridProps {
   device: DeviceState | null;
   health: HealthResponse | null;
+  pumpPending: boolean;
+  modePending: boolean;
+  onTogglePump: (nextOn: boolean) => void;
+  onSwitchMode: (nextMode: DeviceMode) => void;
 }
 
 // Định dạng mốc thời gian cập nhật ngắn gọn giờ:phút:giây
@@ -25,8 +29,15 @@ function formatTimeShort(isoString: string | null): string {
   });
 }
 
-// Lưới 4 thẻ gọn + 1 thẻ Chế độ tưới cao 2 hàng, lược bỏ tối đa chữ thừa
-export function StatusCardsGrid({ device, health }: StatusCardsGridProps) {
+// Lưới 4 thẻ gọn + 1 thẻ Chế độ tưới cao 2 hàng với 2 nút Toggle hoạt động thật
+export function StatusCardsGrid({
+  device,
+  health,
+  pumpPending,
+  modePending,
+  onTogglePump,
+  onSwitchMode,
+}: StatusCardsGridProps) {
   const pumpOn = device?.pumpOn ?? false;
   const isAutoMode = (device?.mode ?? "AUTO") === "AUTO";
   const mqttConnected = health?.mqtt.state === "connected";
@@ -40,7 +51,7 @@ export function StatusCardsGrid({ device, health }: StatusCardsGridProps) {
     <section className="grid h-full grid-cols-1 gap-3.5 sm:grid-cols-3">
       {/* Cột 1 & 2: 4 thẻ tối giản, mỗi thẻ 1 thông tin duy nhất */}
       <div className="grid grid-cols-1 gap-3.5 sm:col-span-2 sm:grid-cols-2">
-        {/* Máy bơm */}
+        {/* Máy bơm (điều khiển thật) */}
         <article className="smart-card flex flex-col justify-between p-4">
           <div className="flex items-start justify-between">
             <IconBadge>
@@ -60,7 +71,12 @@ export function StatusCardsGrid({ device, health }: StatusCardsGridProps) {
           </div>
 
           <div className="mt-4">
-            <ToggleSwitch checked={pumpOn} disabled ariaLabel="Trạng thái máy bơm" />
+            <ToggleSwitch
+              checked={pumpOn}
+              disabled={pumpPending || !device}
+              onChange={onTogglePump}
+              ariaLabel="Bật hoặc tắt máy bơm"
+            />
           </div>
         </article>
 
@@ -122,7 +138,7 @@ export function StatusCardsGrid({ device, health }: StatusCardsGridProps) {
         </article>
       </div>
 
-      {/* Cột 3: Thẻ Chế độ tưới cao 2 hàng gọn gàng */}
+      {/* Cột 3: Thẻ Chế độ tưới cao 2 hàng (chuyển Auto/Manual thật) */}
       <article className="smart-card flex flex-col justify-between p-4">
         <div>
           <div className="flex items-start justify-between">
@@ -143,7 +159,12 @@ export function StatusCardsGrid({ device, health }: StatusCardsGridProps) {
           </div>
 
           <div className="mt-4">
-            <ToggleSwitch checked={isAutoMode} disabled ariaLabel="Chế độ tưới tự động" />
+            <ToggleSwitch
+              checked={isAutoMode}
+              disabled={modePending || !device}
+              onChange={(checked) => onSwitchMode(checked ? "AUTO" : "MANUAL")}
+              ariaLabel="Chuyển chế độ tự động hoặc thủ công"
+            />
           </div>
 
           <div className="my-6 text-center">
