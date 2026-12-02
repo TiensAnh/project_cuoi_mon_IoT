@@ -14,7 +14,7 @@ Spec: không có (dùng đặc tả tổng `docs/spec.md`)
 ## Danh sách task (theo thứ tự làm)
 Ký hiệu: `[ ]` chưa làm | `[~]` đang làm | `[x]` xong | `[!]` vướng | `[-]` bỏ
 
-- [ ] T001 - Khởi tạo khung dự án, DB SQLite và kết nối MQTT — `chore/khoi-tao-du-an`
+- [x] T001 - Khởi tạo khung dự án, DB SQLite và kết nối MQTT — `main`
 - [ ] T002 - Giám sát độ ẩm và trạng thái Online/Offline realtime — `feature/giam-sat-realtime`
 - [ ] T003 - Điều khiển bơm tay, Auto/Manual và cấu hình ngưỡng từ xa — `feature/dieu-khien-cau-hinh`
 - [ ] T004 - Biểu đồ lịch sử độ ẩm và nhật ký tưới — `feature/bieu-do-lich-su`

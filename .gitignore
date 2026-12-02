@@ -1,0 +1,24 @@
+# Dependencies và cache cục bộ
+node_modules/
+.npm-cache/
+
+# Build output
+dist/
+build/
+
+# Biến môi trường và thông tin nhạy cảm
+.env
+.env.local
+.env.*.local
+firmware/**/secrets.h
+
+# Cơ sở dữ liệu SQLite
+*.db
+*.db-wal
+*.db-shm
+backend/data/
+
+# File hệ thống và log
+.DS_Store
+Thumbs.db
+*.log

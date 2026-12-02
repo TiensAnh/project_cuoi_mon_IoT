@@ -33,7 +33,7 @@ Cập nhật: 2026-12-02
 - Firmware: ESP32 (Arduino C++), `WiFi.h`, `WiFiClientSecure.h`, `PubSubClient`, `ArduinoJson`, `Preferences`.
 - MQTT Broker: HiveMQ Cloud (TLS port 8883, có thể đổi sang Mosquitto local qua cấu hình).
 - Backend: Node.js, TypeScript, Express, `mqtt`, Socket.IO.
-- Cơ sở dữ liệu: SQLite (`better-sqlite3`).
+- Cơ sở dữ liệu: SQLite (`node:sqlite` tích hợp sẵn trong Node.js).
 - Frontend: React, Vite, TypeScript, Tailwind CSS, Recharts, `socket.io-client`.
 - Luồng kiến trúc: `ESP32` ⇄ `MQTT Broker` ⇄ `Backend (Express + MQTT + Socket.IO + SQLite)` ⇄ `Frontend (React)`.
 

@@ -16,15 +16,16 @@ Phụ thuộc: không
 - Firmware: Tạo thư mục `firmware/esp32_mqtt_irrigation/` kèm `secrets.h.example` và khung sketch `.ino`.
 
 ## Xong khi (kiểm tra được bằng chạy hoặc test)
-- [ ] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
-- [ ] Khởi động `backend/` tự tạo file DB SQLite với đủ 3 bảng và bản ghi `esp32-01`.
-- [ ] `GET /api/health` trả HTTP 200 kèm trạng thái kết nối MQTT.
-- [ ] `frontend/` chạy dev hiển thị được trang khung và kết nối Socket.IO với Backend.
+- [x] `npm run typecheck` và `npm run build` đạt ở cả `backend/` và `frontend/`.
+- [x] Khởi động `backend/` tự tạo file DB SQLite với đủ 3 bảng và bản ghi `esp32-01`.
+- [x] `GET /api/health` trả HTTP 200 kèm trạng thái kết nối MQTT.
+- [x] `frontend/` chạy dev hiển thị được trang khung và kết nối Socket.IO với Backend.
 
 ## Ghi chú
 - `.gitignore` phải chặn `node_modules/`, `dist/`, `.env`, `*.db`, `*.db-wal`, `*.db-shm`, `secrets.h`.
+- Dùng `node:sqlite` tích hợp sẵn của Node.js thay cho `better-sqlite3` để tránh lỗi biên dịch C++ trên Windows.
 
 ## Kết quả (điền ở commit cuối nhánh task trước khi push/merge)
-- Ngày xong:
-- Nhánh / PR chính:
-- Việc phát sinh hoặc còn tồn:
+- Ngày xong: 2026-12-02
+- Nhánh / PR chính: `main`
+- Việc phát sinh hoặc còn tồn: Chưa kiểm chứng kết nối HiveMQ Cloud thật do chưa cấu hình `backend/.env`.
