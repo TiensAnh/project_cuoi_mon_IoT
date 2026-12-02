@@ -36,7 +36,7 @@ export function TopBar({
           disabled={loading}
           title="Tải lại"
           aria-label="Tải lại dữ liệu"
-          className="topbar-pill flex h-10 w-10 items-center justify-center text-[#18181B] transition-colors hover:bg-[#F5F4F1] disabled:opacity-50"
+          className="topbar-pill flex h-10 w-10 items-center justify-center text-[#18181B] transition-all duration-200 hover:scale-105 hover:bg-[#F5F4F1] hover:shadow-[0_4px_12px_rgba(0,0,0,0.06)] active:scale-95 disabled:opacity-50"
         >
           <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} strokeWidth={1.8} />
         </button>

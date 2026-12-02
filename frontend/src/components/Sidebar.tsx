@@ -1,11 +1,12 @@
 // Thanh sidebar dọc mảnh màu trắng bên trái với viên tròn cam trượt mượt theo tab đang chọn
-import { BarChart3, Droplets, LayoutGrid, Settings, SlidersHorizontal } from "lucide-react";
+import { BarChart3, Droplets, LayoutGrid, SlidersHorizontal } from "lucide-react";
 import type { CSSProperties } from "react";
 
 export type NavSection = "overview" | "history" | "settings";
 
 interface SidebarProps {
   activeSection: NavSection;
+  isOnline: boolean;
   onSelectSection: (section: NavSection) => void;
 }
 
@@ -16,7 +17,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: typeof LayoutGrid 
 ];
 
 // Thanh điều hướng dọc dùng viên chỉ báo cam trượt mượt (khớp 40px + gap-2 ngang / lg:gap-3 dọc)
-export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
+export function Sidebar({ activeSection, isOnline, onSelectSection }: SidebarProps) {
   const activeIndex = Math.max(
     0,
     NAV_ITEMS.findIndex((item) => item.id === activeSection),
@@ -51,8 +52,8 @@ export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
               onClick={() => onSelectSection(item.id)}
-              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-[color,transform] duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFAE52] ${
-                isActive ? "text-white" : "text-[#636366] hover:bg-[#F5F4F1]/70 hover:text-[#18181B]"
+              className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-[color,background-color,transform] duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFAE52] ${
+                isActive ? "text-white" : "text-[#636366] hover:bg-[#F5F4F1] hover:text-[#18181B]"
               }`}
             >
               <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
@@ -61,16 +62,15 @@ export function Sidebar({ activeSection, onSelectSection }: SidebarProps) {
         })}
       </nav>
 
-      <div className="hidden lg:flex lg:flex-col lg:items-center lg:gap-3">
-        <button
-          type="button"
-          title="Cài đặt thiết bị"
-          aria-label="Cài đặt thiết bị"
-          onClick={() => onSelectSection("settings")}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-[#636366] transition-colors hover:bg-[#F5F4F1] hover:text-[#18181B] active:scale-95"
-        >
-          <Settings className="h-[18px] w-[18px]" strokeWidth={1.8} />
-        </button>
+      {/* Chấm tròn trạng thái tối giản ở đáy Sidebar */}
+      <div className="hidden lg:flex lg:items-center lg:justify-center">
+        <span
+          title={isOnline ? "ESP32 Online" : "ESP32 Offline"}
+          aria-label={isOnline ? "ESP32 Online" : "ESP32 Offline"}
+          className={`h-2.5 w-2.5 rounded-full transition-colors duration-200 ${
+            isOnline ? "bg-[#53A548]" : "bg-[#8E8E93]/60"
+          }`}
+        />
       </div>
     </aside>
   );

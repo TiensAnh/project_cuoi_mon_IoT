@@ -57,10 +57,10 @@ export function PumpEventsCard({
           <button
             type="button"
             onClick={onViewAll}
-            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#636366] hover:text-[#18181B]"
+            className="group inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-[#636366] transition-colors hover:bg-[#F5F4F1] hover:text-[#18181B]"
           >
             Xem tất cả
-            <ArrowUpRight className="h-3.5 w-3.5" />
+            <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </button>
         )}
       </div>
@@ -85,7 +85,7 @@ export function PumpEventsCard({
             return (
               <div
                 key={event.id}
-                className="flex items-center justify-between gap-3 rounded-[14px] bg-[#F5F4F1] px-3.5 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-[14px] bg-[#F5F4F1] px-3.5 py-2.5 transition-colors duration-150 hover:bg-[#ECEAE3]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <IconBadge>

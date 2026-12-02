@@ -28,8 +28,8 @@ export function ToggleSwitch({
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={handleClick}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-[#F2F1EE] p-0.5 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFAE52] ${
-        disabled ? "cursor-default opacity-85" : "cursor-pointer"
+      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-[#F2F1EE] p-0.5 transition-[background-color,opacity,transform] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFAE52] ${
+        disabled ? "opacity-75" : "hover:bg-[#E7E5DE] active:scale-95"
       }`}
     >
       <span

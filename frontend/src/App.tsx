@@ -1,8 +1,9 @@
-// Trang chính Dashboard hệ thống tưới tự động IoT với 3 màn hình theo Sidebar
-import { useState, type CSSProperties } from "react";
+// Trang chính Dashboard hệ thống tưới tự động IoT với hiệu ứng 2 lớp 3D Room Turn (mẫu 26)
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Sidebar, type NavSection } from "./components/Sidebar";
+import { ToastBanner } from "./components/ToastBanner";
 import { TopBar } from "./components/TopBar";
-import { ConfigPanel, SafetyAlertBanner, useDeviceControl } from "./features/control";
+import { ConfigPanel, useDeviceControl } from "./features/control";
 import { MoistureChartCard, PumpEventsCard, useDeviceHistory } from "./features/history";
 import {
   GardenHeroCard,
@@ -11,24 +12,50 @@ import {
   useDeviceMonitoring,
 } from "./features/monitoring";
 
-// Vị trí tâm phóng nở theo chiều dọc ứng với 3 nút trên Sidebar bên trái
-const TAB_ORIGIN_Y: Record<NavSection, string> = {
-  overview: "38%",
-  history: "48%",
-  settings: "58%",
-};
+// Thứ tự các tab trên Sidebar để xác định chiều xoay góc phòng 3D (+1 tiến, -1 lùi)
+const TAB_ORDER: NavSection[] = ["overview", "history", "settings"];
+const TAB_TRANSITION_MS = 350;
 
 // Thành phần gốc điều phối 3 tab: Tổng quan, Biểu đồ & Nhật ký, Cấu hình
 export function App() {
   const [activeSection, setActiveSection] = useState<NavSection>("overview");
+  const [leavingSection, setLeavingSection] = useState<NavSection | null>(null);
+  const [tabDir, setTabDir] = useState<1 | -1>(1);
+  const [transitionKey, setTransitionKey] = useState<number>(0);
+  const leaveTimerRef = useRef<number | null>(null);
 
-  // Chuyển sang tab mới trên Sidebar
+  // Dọn timer chuyển cảnh nếu component unmount
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current !== null) {
+        window.clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Chuyển tab kèm giữ lớp cũ thoát ra đồng thời cho hiệu ứng 2 lớp 3D Room Turn
   const handleSelectSection = (nextSection: NavSection) => {
     if (nextSection === activeSection) {
       return;
     }
+
+    if (leaveTimerRef.current !== null) {
+      window.clearTimeout(leaveTimerRef.current);
+    }
+
+    const prevIdx = TAB_ORDER.indexOf(activeSection);
+    const nextIdx = TAB_ORDER.indexOf(nextSection);
+    setTabDir(nextIdx > prevIdx ? 1 : -1);
+    setLeavingSection(activeSection);
     setActiveSection(nextSection);
+    setTransitionKey((prev) => prev + 1);
+
+    leaveTimerRef.current = window.setTimeout(() => {
+      setLeavingSection(null);
+      leaveTimerRef.current = null;
+    }, TAB_TRANSITION_MS);
   };
+
   const {
     deviceId,
     device,
@@ -38,6 +65,7 @@ export function App() {
     clearSafetyAlert,
     loading,
     errorMessage,
+    clearErrorMessage,
     refresh,
   } = useDeviceMonitoring("esp32-01");
 
@@ -76,12 +104,108 @@ export function App() {
   const todayEventCount = events.filter(
     (item) => new Date(item.createdAt).toDateString() === todayStr,
   ).length;
-  const tabOriginStyle = { "--tab-origin-y": TAB_ORIGIN_Y[activeSection] } as CSSProperties;
+
+  // Render nội dung cho từng tab (dùng chung cho cả lớp đang vào và lớp đang thoát)
+  const renderSection = (section: NavSection) => {
+    if (section === "overview") {
+      return (
+        <div className="flex flex-1 flex-col gap-4">
+          <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
+            <div className="xl:col-span-6">
+              <GardenHeroCard device={device} />
+            </div>
+            <div className="xl:col-span-6">
+              <StatusCardsGrid
+                device={device}
+                health={health}
+                pumpPending={pumpPending}
+                modePending={modePending}
+                onTogglePump={(nextOn) => void togglePump(nextOn)}
+                onSwitchMode={(nextMode) => void switchMode(nextMode)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:min-h-[200px] lg:grid-cols-12">
+            <div className="h-full lg:col-span-4">
+              <WeekCalendarCard todayEventCount={todayEventCount} />
+            </div>
+            <div className="h-full lg:col-span-8">
+              <PumpEventsCard
+                events={events}
+                loading={loadingEvents}
+                compact
+                onViewAll={() => handleSelectSection("history")}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (section === "history") {
+      return (
+        <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
+          <div className="h-full xl:col-span-8">
+            <MoistureChartCard
+              points={telemetry}
+              range={range}
+              loading={loadingTelemetry}
+              onRangeChange={setRange}
+            />
+          </div>
+          <div className="h-full xl:col-span-4">
+            <PumpEventsCard events={events} loading={loadingEvents} />
+          </div>
+        </div>
+      );
+    }
+
+    return <ConfigPanel device={device} saving={savingConfig} onSave={saveConfig} />;
+  };
+
+  const stageStyle = { "--tab-dir": tabDir } as CSSProperties;
 
   return (
     <div className="min-h-screen bg-[#F7F4EC] px-3 py-3 sm:px-5 sm:py-4">
+      {/* Vùng popup ngang nổi ở phía trên màn hình (không đẩy layout Dashboard) */}
+      <div className="pointer-events-none fixed left-1/2 top-4 z-50 flex w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 flex-col items-center gap-2">
+        {safetyAlert && (
+          <ToastBanner
+            variant="warning"
+            message={`Bơm tự ngắt an toàn: ${safetyAlert.message || "Đạt giới hạn chạy liên tục"}`}
+            autoHideMs={4000}
+            onClose={clearSafetyAlert}
+          />
+        )}
+
+        {errorMessage && (
+          <ToastBanner
+            variant="error"
+            message="Chưa kết nối máy chủ Backend"
+            autoHideMs={3000}
+            actionLabel="Thử lại"
+            onAction={handleRefreshAll}
+            onClose={clearErrorMessage}
+          />
+        )}
+
+        {feedback && (
+          <ToastBanner
+            variant={feedback.type}
+            message={feedback.text}
+            autoHideMs={2800}
+            onClose={clearFeedback}
+          />
+        )}
+      </div>
+
       <div className="mx-auto flex max-w-[1360px] flex-col gap-4 lg:flex-row">
-        <Sidebar activeSection={activeSection} onSelectSection={handleSelectSection} />
+        <Sidebar
+          activeSection={activeSection}
+          isOnline={device?.isOnline ?? false}
+          onSelectSection={handleSelectSection}
+        />
 
         <div className="flex flex-1 flex-col gap-4 lg:min-h-[calc(100vh-2rem)]">
           <TopBar
@@ -92,120 +216,26 @@ export function App() {
             onRefresh={handleRefreshAll}
           />
 
-          {errorMessage && (
-            <div
-              role="alert"
-              className="smart-card flex items-center justify-between gap-3 px-5 py-2.5 text-[13px] text-[#18181B]"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="h-2 w-2 rounded-full bg-[#E53935]" />
-                <span>Chưa kết nối máy chủ Backend</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleRefreshAll}
-                className="rounded-full bg-[#F5F4F1] px-3.5 py-1 text-[12px] font-medium text-[#18181B] hover:bg-[#F2F1EE]"
+          {/* Sân khấu 2 lớp thực thi hiệu ứng 20: Dual-Layer Push Slide */}
+          <div
+            style={stageStyle}
+            className={`tab-stage flex flex-1 flex-col ${leavingSection ? "tab-stage-animating" : ""}`}
+          >
+            {leavingSection && (
+              <div
+                key={`leave-${leavingSection}-${transitionKey}`}
+                aria-hidden="true"
+                className="fx-dual-push-leave flex flex-col"
               >
-                Thử lại
-              </button>
-            </div>
-          )}
-
-          {safetyAlert && (
-            <SafetyAlertBanner event={safetyAlert} onDismiss={clearSafetyAlert} />
-          )}
-
-          {feedback && (
-            <div
-              role="status"
-              className="smart-card flex items-center justify-between gap-3 px-5 py-2.5 text-[13px]"
-            >
-              <span
-                className={
-                  feedback.type === "error"
-                    ? "font-medium text-[#E53935]"
-                    : "font-medium text-[#53A548]"
-                }
-              >
-                {feedback.text}
-              </span>
-              <button
-                type="button"
-                onClick={clearFeedback}
-                className="text-[12px] text-[#9A9A9E] hover:text-[#18181B]"
-              >
-                Đóng
-              </button>
-            </div>
-          )}
-
-          {/* Khung clip chống nháy scroll khi nội dung tab phóng nở từ vị trí nút menu */}
-          <div className="tab-stage flex flex-1 flex-col">
-            <div
-              key={activeSection}
-              style={tabOriginStyle}
-              className="tab-expand-from-menu flex flex-1 flex-col"
-            >
-            {/* Tab 1: Tổng quan căn chiều cao khớp tuyệt đối với thanh menu trắng */}
-            {activeSection === "overview" && (
-              <div className="flex flex-1 flex-col gap-4">
-                <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
-                  <div className="xl:col-span-6">
-                    <GardenHeroCard device={device} />
-                  </div>
-                  <div className="xl:col-span-6">
-                    <StatusCardsGrid
-                      device={device}
-                      health={health}
-                      pumpPending={pumpPending}
-                      modePending={modePending}
-                      onTogglePump={(nextOn) => void togglePump(nextOn)}
-                      onSwitchMode={(nextMode) => void switchMode(nextMode)}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 lg:min-h-[200px] lg:grid-cols-12">
-                  <div className="h-full lg:col-span-4">
-                    <WeekCalendarCard todayEventCount={todayEventCount} />
-                  </div>
-                  <div className="h-full lg:col-span-8">
-                    <PumpEventsCard
-                      events={events}
-                      loading={loadingEvents}
-                      compact
-                      onViewAll={() => handleSelectSection("history")}
-                    />
-                  </div>
-                </div>
+                {renderSection(leavingSection)}
               </div>
             )}
 
-            {/* Tab 2: Bố cục 2 cột ngang (Trái: Biểu đồ độ ẩm, Phải: Nhật ký tưới) */}
-            {activeSection === "history" && (
-              <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
-                <div className="h-full xl:col-span-8">
-                  <MoistureChartCard
-                    points={telemetry}
-                    range={range}
-                    loading={loadingTelemetry}
-                    onRangeChange={setRange}
-                  />
-                </div>
-                <div className="h-full xl:col-span-4">
-                  <PumpEventsCard events={events} loading={loadingEvents} />
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Cấu hình ngưỡng & an toàn */}
-            {activeSection === "settings" && (
-              <ConfigPanel
-                device={device}
-                saving={savingConfig}
-                onSave={saveConfig}
-              />
-            )}
+            <div
+              key={`enter-${activeSection}-${transitionKey}`}
+              className={`flex flex-1 flex-col ${transitionKey > 0 ? "fx-dual-push-enter" : ""}`}
+            >
+              {renderSection(activeSection)}
             </div>
           </div>
         </div>

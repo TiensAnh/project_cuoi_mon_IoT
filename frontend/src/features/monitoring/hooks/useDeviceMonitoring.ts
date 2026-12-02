@@ -117,6 +117,7 @@ export function useDeviceMonitoring(initialDeviceId = "esp32-01") {
     latestEvent,
     loading,
     errorMessage,
+    clearErrorMessage: () => setErrorMessage(null),
     refresh: () => refresh(deviceId),
   };
 }

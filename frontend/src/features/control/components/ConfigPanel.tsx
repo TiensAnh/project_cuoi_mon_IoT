@@ -11,6 +11,15 @@ interface ConfigPanelProps {
   onSave: (payload: DeviceConfigPayload) => Promise<boolean>;
 }
 
+// Giá trị mặc định chuẩn của hệ thống tưới để khôi phục nhanh
+const DEFAULT_CONFIG: Required<DeviceConfigPayload> = {
+  mode: "AUTO",
+  dryThreshold: 2900,
+  wetThreshold: 1500,
+  maxRunSec: 15,
+  cooldownSec: 60,
+};
+
 // Form cấu hình ngưỡng và thời gian an toàn bám sát phong cách card trắng kem ấm
 export function ConfigPanel({ device, saving, onSave }: ConfigPanelProps) {
   const [mode, setMode] = useState<DeviceMode>(device?.mode ?? "AUTO");
@@ -68,6 +77,17 @@ export function ConfigPanel({ device, saving, onSave }: ConfigPanelProps) {
       maxRunSec: maxRun,
       cooldownSec: cooldown,
     });
+  };
+
+  // Khôi phục toàn bộ thông số về mặc định chuẩn và lưu xuống Backend/ESP32
+  const handleResetDefault = async () => {
+    setValidationError(null);
+    setMode(DEFAULT_CONFIG.mode);
+    setDryThreshold(String(DEFAULT_CONFIG.dryThreshold));
+    setWetThreshold(String(DEFAULT_CONFIG.wetThreshold));
+    setMaxRunSec(String(DEFAULT_CONFIG.maxRunSec));
+    setCooldownSec(String(DEFAULT_CONFIG.cooldownSec));
+    await onSave(DEFAULT_CONFIG);
   };
 
   return (
@@ -154,11 +174,19 @@ export function ConfigPanel({ device, saving, onSave }: ConfigPanelProps) {
           </p>
         )}
 
-        <div className="flex items-center justify-end">
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleResetDefault()}
+            className="rounded-full bg-[#F5F4F1] px-5 py-2.5 text-[13px] font-medium text-[#18181B] transition-all duration-200 hover:bg-[#ECEAE3] active:scale-[0.98] disabled:opacity-50"
+          >
+            Khôi phục mặc định
+          </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-[#141414] px-6 py-2.5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="rounded-full bg-[#141414] px-6 py-2.5 text-[13px] font-medium text-white transition-all duration-200 hover:bg-[#2C2C2E] hover:shadow-[0_6px_16px_rgba(20,20,20,0.18)] active:scale-[0.98] disabled:opacity-50"
           >
             {saving ? "Đang lưu..." : "Lưu cấu hình"}
           </button>

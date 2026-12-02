@@ -15,18 +15,14 @@ export function GardenHeroCard({ device }: GardenHeroCardProps) {
 
   return (
     <section className="relative flex h-full min-h-[280px] flex-col justify-between overflow-hidden rounded-[20px] p-4 shadow-[0_4px_20px_rgba(0,0,0,0.04)] sm:min-h-[300px] sm:p-5">
-      {/* Nền sân vườn xanh dịu có chiều sâu ánh sáng ấm */}
+      {/* Nền sân vườn xanh dịu dùng radial-gradient tĩnh (nhẹ GPU hơn blur-3xl) */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#2B4A3C] via-[#1F3A30] to-[#13241E]"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-[#FFAE52]/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute -bottom-16 left-8 h-64 w-64 rounded-full bg-[#53A548]/25 blur-3xl"
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 90% 10%, rgba(255, 174, 82, 0.24) 0%, transparent 45%), radial-gradient(circle at 18% 92%, rgba(83, 165, 72, 0.28) 0%, transparent 50%), linear-gradient(135deg, #2B4A3C 0%, #1F3A30 50%, #13241E 100%)",
+        }}
       />
       <svg
         aria-hidden="true"

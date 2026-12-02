@@ -28,6 +28,18 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /* Đảm bảo mọi nút bấm đều có con trỏ bàn tay rõ ràng trên Tailwind v4 */
+  button:not(:disabled),
+  a[href],
+  [role="switch"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [role="switch"]:disabled {
+    cursor: not-allowed;
+  }
 }
 
 /* Lớp tiện ích cho card trắng nổi mềm, pill top-bar, badge kính mờ và nút toggle */
@@ -56,10 +68,10 @@
   box-shadow: 0 4px 12px rgba(255, 174, 82, 0.55);
 }
 
-/* Viên cam trượt êm trên Sidebar (khớp 40px nút + 8px gap ngang / 12px gap dọc ở lg) */
+/* Viên cam trượt đàn hồi nhẹ trên Sidebar (khớp 40px nút + 8px gap ngang / 12px gap dọc ở lg) */
 .sidebar-active-indicator {
   transform: translate3d(calc(var(--active-tab-index, 0) * 48px), 0, 0);
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms cubic-bezier(0.34, 1.3, 0.64, 1);
   will-change: transform;
 }
 
@@ -73,15 +85,15 @@
 .range-pill-indicator {
   width: calc((100% - 8px) / 3);
   transform: translate3d(calc(var(--range-index, 0) * 100%), 0, 0);
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 360ms cubic-bezier(0.34, 1.25, 0.64, 1);
   will-change: transform;
 }
 
-/* Hiệu ứng nội dung phóng nở mượt từ vị trí nút menu trên Sidebar */
-@keyframes tab-expand-from-menu {
+/* Hiệu ứng số 20: Dual-Layer Push Slide (2D mượt, không 3D perspective) */
+@keyframes fx-dual-push-enter {
   from {
     opacity: 0;
-    transform: translate3d(-18px, 0, 0) scale(0.94);
+    transform: translate3d(0, calc(var(--tab-dir, 1) * 40px), 0) scale(0.985);
   }
   to {
     opacity: 1;
@@ -89,17 +101,107 @@
   }
 }
 
-.tab-expand-from-menu {
-  transform-origin: 0% var(--tab-origin-y, 48%);
-  animation: tab-expand-from-menu 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes fx-dual-push-leave {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--tab-dir, 1) * -32px), 0) scale(0.975);
+  }
+}
+
+.fx-dual-push-enter {
+  position: relative;
+  z-index: 2;
+  backface-visibility: hidden;
+  contain: layout style;
+  animation: fx-dual-push-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
-/* Clip cả hai chiều chống nháy scroll nhưng giữ nguyên bóng đổ card */
+.fx-dual-push-leave {
+  position: absolute;
+  inset: 14px;
+  z-index: 1;
+  pointer-events: none;
+  backface-visibility: hidden;
+  contain: layout paint style;
+  animation: fx-dual-push-leave 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Tạm tắt backdrop-filter trong lúc đang chuyển cảnh để giữ 60fps */
+.tab-stage-animating .glass-badge {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+/* Sân khấu chứa 2 lớp tab, clip cả hai chiều chống nháy scroll nhưng giữ nguyên bóng đổ card */
 .tab-stage {
+  position: relative;
   overflow: clip;
   margin: -14px;
   padding: 14px;
+}
+
+/* Hiệu ứng xuất hiện nhẹ cho popup thông báo ngang nổi (Toast) */
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.toast-enter {
+  animation: toast-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hiệu ứng trượt đẩy 2 lớp theo chiều ngang cho biểu đồ khi đổi 1h / 6h / 24h */
+@keyframes fx-chart-push-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--range-dir, 1) * 40px), 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes fx-chart-push-leave {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(calc(var(--range-dir, 1) * -32px), 0, 0) scale(0.975);
+  }
+}
+
+.fx-chart-push-enter {
+  position: relative;
+  z-index: 2;
+  backface-visibility: hidden;
+  animation: fx-chart-push-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.fx-chart-push-leave {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  backface-visibility: hidden;
+  animation: fx-chart-push-leave 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 /* Tắt toàn bộ hiệu ứng chuyển động khi người dùng bật giảm chuyển động */
@@ -109,7 +211,11 @@
     transition: none;
   }
 
-  .tab-expand-from-menu {
+  .fx-dual-push-enter,
+  .fx-dual-push-leave,
+  .toast-enter,
+  .fx-chart-push-enter,
+  .fx-chart-push-leave {
     animation: none;
   }
 }
